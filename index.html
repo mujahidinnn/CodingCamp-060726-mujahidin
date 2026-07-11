@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FinTrack – Transaction Tracker</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  </head>
+  <body>
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header__inner container">
+        <h1 class="header__logo">💰 FinTrack</h1>
+        <button class="btn-icon" id="themeToggle" aria-label="Toggle dark/light mode" title="Toggle theme">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="container">
+
+      <!-- SUMMARY CARDS — full width, always on top -->
+      <section class="summary" aria-label="Financial summary">
+        <div class="card card--income">
+          <p class="card__label">Total Income</p>
+          <p class="card__amount" id="totalIncome">Rp 0</p>
+        </div>
+        <div class="card card--expense">
+          <p class="card__label">Total Expenses</p>
+          <p class="card__amount" id="totalExpense">Rp 0</p>
+        </div>
+        <div class="card card--balance">
+          <p class="card__label">Balance</p>
+          <p class="card__amount" id="totalBalance">Rp 0</p>
+        </div>
+      </section>
+
+      <!-- 2-COLUMN MAIN LAYOUT -->
+      <div class="layout">
+
+        <!-- ── LEFT COLUMN: form + spending limit ── -->
+        <aside class="sidebar">
+
+          <!-- ADD TRANSACTION FORM -->
+          <section class="panel" aria-labelledby="formTitle">
+            <h2 class="panel__title" id="formTitle">Add Transaction</h2>
+
+            <form id="transactionForm" novalidate>
+              <div class="form-group">
+                <label for="txDescription">Description <span aria-hidden="true">*</span></label>
+                <input type="text" id="txDescription" placeholder="e.g. Grocery shopping" maxlength="80" required />
+                <span class="field-error" id="errDescription"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="txAmount">Amount (Rp) <span aria-hidden="true">*</span></label>
+                <input type="number" id="txAmount" placeholder="0" min="1" required />
+                <span class="field-error" id="errAmount"></span>
+              </div>
+
+              <div class="form-group">
+                <label for="txType">Type <span aria-hidden="true">*</span></label>
+                <select id="txType">
+                  <option value="expense">Expense</option>
+                  <option value="income">Income</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="txCategory">Category</label>
+                <select id="txCategory">
+                  <option value="Food">🍔 Food</option>
+                  <option value="Transport">🚗 Transport</option>
+                  <option value="Shopping">🛍️ Shopping</option>
+                  <option value="Health">💊 Health</option>
+                  <option value="Entertainment">🎮 Entertainment</option>
+                  <option value="Education">📚 Education</option>
+                  <option value="Salary">💼 Salary</option>
+                  <option value="Other">📦 Other</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="txDate">Date <span aria-hidden="true">*</span></label>
+                <input type="date" id="txDate" required />
+                <span class="field-error" id="errDate"></span>
+              </div>
+
+              <button type="submit" class="btn btn--primary btn--full" id="submitBtn">Add Transaction</button>
+              <button type="button" class="btn btn--ghost btn--full" id="cancelEditBtn" hidden>Cancel Edit</button>
+            </form>
+          </section>
+
+          <!-- SPENDING LIMIT -->
+          <section class="panel" aria-labelledby="limitTitle">
+            <h2 class="panel__title" id="limitTitle">Spending Limit</h2>
+            <div class="form-group">
+              <label for="spendingLimit">Monthly Limit (Rp)</label>
+              <input type="number" id="spendingLimit" placeholder="e.g. 5000000" min="0" />
+            </div>
+            <button class="btn btn--secondary btn--full" id="saveLimit">Save Limit</button>
+            <p class="limit-hint" id="limitStatus"></p>
+          </section>
+
+        </aside>
+
+        <!-- ── RIGHT COLUMN: analytics + transactions ── -->
+        <div class="content">
+
+          <!-- ANALYTICS (CHARTS) -->
+          <section class="charts-section panel" aria-labelledby="chartsTitle">
+            <div class="charts-header">
+              <h2 class="panel__title" id="chartsTitle">📊 Analytics</h2>
+              <div class="chart-tabs" role="tablist" aria-label="Chart views">
+                <button class="chart-tab chart-tab--active" role="tab" aria-selected="true"
+                        aria-controls="chartPanelCategory" id="tabCategory" data-chart="category">
+                  By Category
+                </button>
+                <button class="chart-tab" role="tab" aria-selected="false"
+                        aria-controls="chartPanelMonthly" id="tabMonthly" data-chart="monthly">
+                  Monthly Trend
+                </button>
+                <button class="chart-tab" role="tab" aria-selected="false"
+                        aria-controls="chartPanelBalance" id="tabBalance" data-chart="balance">
+                  Income vs Expense
+                </button>
+              </div>
+            </div>
+
+            <!-- Chart: Expense by Category (Doughnut) -->
+            <div class="chart-panel" id="chartPanelCategory" role="tabpanel" aria-labelledby="tabCategory">
+              <div class="chart-empty" id="chartEmptyCategory">Add some expense transactions to see the breakdown.</div>
+              <div class="chart-wrap" id="chartWrapCategory">
+                <canvas id="chartCategory" aria-label="Expense breakdown by category"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart: Monthly Income vs Expense (Bar) -->
+            <div class="chart-panel chart-panel--hidden" id="chartPanelMonthly" role="tabpanel" aria-labelledby="tabMonthly">
+              <div class="chart-empty" id="chartEmptyMonthly">Add transactions to see the monthly trend.</div>
+              <div class="chart-wrap" id="chartWrapMonthly">
+                <canvas id="chartMonthly" aria-label="Monthly income and expense trend"></canvas>
+              </div>
+            </div>
+
+            <!-- Chart: Income vs Expense total (Doughnut) -->
+            <div class="chart-panel chart-panel--hidden" id="chartPanelBalance" role="tabpanel" aria-labelledby="tabBalance">
+              <div class="chart-empty" id="chartEmptyBalance">Add transactions to see the overview.</div>
+              <div class="chart-wrap" id="chartWrapBalance">
+                <canvas id="chartBalance" aria-label="Overall income versus expense"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <!-- SPENDING LIMIT ALERT -->
+          <div class="alert alert--hidden" id="limitAlert" role="alert" aria-live="polite">
+            ⚠️ <span id="limitAlertMsg"></span>
+          </div>
+
+          <!-- TRANSACTIONS LIST -->
+          <section class="panel tx-panel" aria-labelledby="listTitle">
+            <div class="list-header">
+              <h2 class="panel__title" id="listTitle">Transactions</h2>
+
+              <div class="list-controls">
+                <select id="filterType" aria-label="Filter by type">
+                  <option value="all">All Types</option>
+                  <option value="income">Income</option>
+                  <option value="expense">Expense</option>
+                </select>
+
+                <select id="filterCategory" aria-label="Filter by category">
+                  <option value="all">All Categories</option>
+                  <option value="Food">🍔 Food</option>
+                  <option value="Transport">🚗 Transport</option>
+                  <option value="Shopping">🛍️ Shopping</option>
+                  <option value="Health">💊 Health</option>
+                  <option value="Entertainment">🎮 Entertainment</option>
+                  <option value="Education">📚 Education</option>
+                  <option value="Salary">💼 Salary</option>
+                  <option value="Other">📦 Other</option>
+                </select>
+
+                <select id="sortBy" aria-label="Sort transactions">
+                  <option value="date-desc">Newest First</option>
+                  <option value="date-asc">Oldest First</option>
+                  <option value="amount-desc">Highest Amount</option>
+                  <option value="amount-asc">Lowest Amount</option>
+                  <option value="category-asc">Category A–Z</option>
+                </select>
+
+                <button class="btn btn--danger" id="clearAll">Clear All</button>
+              </div>
+            </div>
+
+            <!-- Scrollable list area -->
+            <div class="tx-scroll-area">
+              <div class="empty-state" id="emptyState">
+                <p>📋 No transactions yet.<br />Add one using the form on the left.</p>
+              </div>
+              <ul class="tx-list" id="txList" aria-label="Transaction list" aria-live="polite"></ul>
+            </div>
+          </section>
+
+        </div><!-- /.content -->
+
+      </div><!-- /.layout -->
+    </main>
+
+    <!-- DELETE CONFIRM MODAL -->
+    <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+      <div class="modal">
+        <h3 class="modal__title" id="modalTitle">Delete Transaction</h3>
+        <p class="modal__body">Are you sure you want to delete this transaction? This cannot be undone.</p>
+        <div class="modal__actions">
+          <button class="btn btn--ghost" id="modalCancel">Cancel</button>
+          <button class="btn btn--danger" id="modalConfirm">Delete</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/app.js"></script>
+  </body>
+</html>
